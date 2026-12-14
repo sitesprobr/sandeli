@@ -17,5 +17,13 @@ var data = {
     ["25 unidades", 32],
     ["50 unidades", 58.50],
     ["100 unidades", 110]
+  ],
+  // itens com preço único [nome, descrição, preço]
+  bigCoxinha: [
+    ["Big Coxinha", "unidade grande", 15]
+  ],
+  coposIndividuais: [
+    ["Copo Individual de Salgados", "15 salgados sortidos", 20],
+    ["Copo Individual de Mini Churros", "15 mini churros", 20]
   ]
 };
