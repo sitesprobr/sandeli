@@ -10,7 +10,7 @@
   <style>
     :root {
       --bg: #e58a2e;
-      --card: #fff7 ef;
+      --card: #fff7ef;
       --ink: #5a3410;
       --muted: #a9793f;
       --accent: #e07c1e;
@@ -79,23 +79,18 @@
     .cat-wrap { text-align: center }
     .cat-nota { color: #fff3df; font-size: 13px; font-weight: 600; margin: 4px 0 14px }
 
-    .sabores { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 18px; margin-bottom: 12px; box-shadow: 0 3px 12px rgba(120,60,10,.18) }
-    .sabores h4 { font-family: 'Pacifico', cursive; color: var(--accent2); font-size: 20px; margin: 0 0 10px; text-align: center }
-    .sabores .chips { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center }
-    .sabores .chip { background: #fbe9d2; border: 1px solid var(--line); color: var(--ink); font-weight: 700; font-size: 13px; padding: 6px 13px; border-radius: 999px }
-
-    .item { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; margin-bottom: 11px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 3px 12px rgba(120,60,10,.15); transition: transform .2s ease, box-shadow .2s ease }
-    .item:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(120,60,10,.25) }
-    .item .nome-wrap { flex: 1; min-width: 0 }
-    .item .nome { font-weight: 700; font-size: 16.5px; color: var(--ink) }
-    .item .desc { color: var(--muted); font-size: 13px }
-    .item .desc b { color: var(--accent2); font-weight: 800 }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 3px 12px rgba(120,60,10,.15) }
+    .card .titulo-item { font-weight: 800; font-size: 17px; color: var(--accent2); margin-bottom: 10px; text-align: center }
+    .opcoes { display: flex; flex-direction: column; gap: 8px }
+    .opcao { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fbe9d2; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px }
+    .opcao .qtd { font-weight: 700; color: var(--ink); font-size: 14.5px }
+    .opcao .vlr { color: var(--accent2); font-weight: 800; font-size: 15px; margin-left: auto; margin-right: 6px }
 
     .reveal { opacity: 0; transform: translateY(16px); transition: opacity .5s ease, transform .5s ease }
     .reveal.show { opacity: 1; transform: none }
 
     .q { display: flex; align-items: center; gap: 8px; flex: none }
-    .q button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--line); color: var(--accent2); font: 700 20px/1 inherit; cursor: pointer }
+    .q button { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--line); color: var(--accent2); font: 700 19px/1 inherit; cursor: pointer }
     .q button.add { background: var(--accent); color: #fff }
     .q output { min-width: 16px; text-align: center; font-weight: 700 }
 
@@ -137,7 +132,7 @@
     .drawer-itens .vazio { color: var(--muted); text-align: center; padding: 30px 0 }
     .drawer-total { padding: 8px 20px; font-weight: 700; color: var(--accent2); text-align: right; font-size: 16px }
     .ci { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line) }
-    .ci .nome { flex: 1 }
+    .ci .nome { flex: 1; font-size: 14.5px }
     .ci .nome small { display: block; color: var(--muted); font-size: 12px }
     .drawer-dados { padding: 6px 20px 2px }
     .drawer-dados label { display: block; font-weight: 700; font-size: 13px; margin: 10px 0 4px }
@@ -165,11 +160,7 @@
     </header>
 
     <div class="cat-wrap"><div class="cat">🥟 Salgadinhos</div></div>
-    <p class="cat-nota">Fritos na hora, crocantes e saborosos 😋</p>
-    <div class="sabores reveal">
-      <h4>Sabores</h4>
-      <div class="chips" id="sabores-salgadinhos"></div>
-    </div>
+    <p class="cat-nota">Escolha o sabor e a quantidade 😋</p>
     <div id="salgadinhos"></div>
 
     <div class="cat-wrap"><div class="cat">🍩 Mini Churros</div></div>
@@ -221,7 +212,7 @@
       <label for="c-end">Endereço de entrega (ou retirada)</label>
       <input id="c-end" type="text" placeholder="Rua, número, bairro — ou 'vou retirar'">
       <label for="c-obs">Observações (opcional)</label>
-      <input id="c-obs" type="text" placeholder="Ex: sabores escolhidos, data de entrega...">
+      <input id="c-obs" type="text" placeholder="Ex: data de entrega, recado...">
     </div>
     <div class="drawer-rodape">
       <button class="btn" id="finalizar">Enviar pedido no WhatsApp</button>
@@ -275,43 +266,48 @@
       }
     })();
 
-    function keyOf(cat, i) { return cat + "#" + i; }
-
-    function render(id, cat, list) {
-      var box = document.getElementById(id);
-      if (!box || !list) return;
-      list.forEach(function (it, i) {
-        var n = it[0], sub = it[1] || "", preco = it[2];
-        var key = keyOf(cat, i);
-        var card = document.createElement("div"); card.className = "item reveal";
-        var wrap = document.createElement("div"); wrap.className = "nome-wrap";
-        var nm = document.createElement("div"); nm.className = "nome"; nm.textContent = n;
-        wrap.appendChild(nm);
-        var dline = document.createElement("div"); dline.className = "desc";
-        dline.innerHTML = (sub ? sub + " • " : "") + "<b>" + fmt(preco) + "</b>";
-        wrap.appendChild(dline);
+    // monta um card com opções de quantidade. "titulo" é o nome do item (sabor/categoria)
+    function cardOpcoes(box, titulo, precos, catLabel) {
+      var card = document.createElement("div"); card.className = "card reveal";
+      var tit = document.createElement("div"); tit.className = "titulo-item"; tit.textContent = titulo;
+      card.appendChild(tit);
+      var ops = document.createElement("div"); ops.className = "opcoes";
+      precos.forEach(function (p, i) {
+        var qtdTxt = p[0], preco = p[1];
+        var key = catLabel + "|" + titulo + "|" + qtdTxt;
+        var linha = document.createElement("div"); linha.className = "opcao";
+        var ql = document.createElement("div"); ql.className = "qtd"; ql.textContent = qtdTxt;
+        var vl = document.createElement("div"); vl.className = "vlr"; vl.textContent = fmt(preco);
         var q = document.createElement("div"); q.className = "q";
         var minus = document.createElement("button"); minus.textContent = "−"; minus.hidden = true;
         var out = document.createElement("output"); out.hidden = true;
         var plus = document.createElement("button"); plus.textContent = "+"; plus.className = "add";
         function upd() { var c = qty[key] ? qty[key].n : 0; minus.hidden = out.hidden = !c; out.textContent = c; sync(); }
-        plus.onclick = function () { if (!qty[key]) qty[key] = { nome: n, sub: sub, preco: preco, cat: cat, n: 0 }; qty[key].n++; upd(); };
+        plus.onclick = function () { if (!qty[key]) qty[key] = { cat: catLabel, sabor: titulo, qtd: qtdTxt, preco: preco, n: 0 }; qty[key].n++; upd(); };
         minus.onclick = function () { if (qty[key]) { qty[key].n--; if (qty[key].n <= 0) delete qty[key]; } upd(); };
         q.append(minus, out, plus);
-        card.append(wrap, q);
-        box.appendChild(card);
+        linha.append(ql, vl, q);
+        ops.appendChild(linha);
       });
+      card.appendChild(ops);
+      box.appendChild(card);
     }
 
-    function renderChips(id, arr) {
-      var box = document.getElementById(id);
-      if (!box || !arr) return;
-      arr.forEach(function (x) { var c = document.createElement("span"); c.className = "chip"; c.textContent = x; box.appendChild(c); });
-    }
+    // Salgadinhos: um card por SABOR, cada um com as 3 quantidades
+    (function () {
+      var box = document.getElementById("salgadinhos");
+      if (!box) return;
+      (data.salgadinhos || []).forEach(function (sabor) {
+        cardOpcoes(box, sabor, data.precosSalgadinhos, "Salgadinho");
+      });
+    })();
 
-    render("salgadinhos", "Salgadinhos", data.salgadinhos);
-    render("churros", "Mini Churros", data.churros);
-    renderChips("sabores-salgadinhos", data.saboresSalgadinhos);
+    // Mini Churros: um card com as quantidades
+    (function () {
+      var box = document.getElementById("churros");
+      if (!box) return;
+      cardOpcoes(box, "Mini Churros", data.churros, "Mini Churros");
+    })();
 
     (function () {
       var els = document.querySelectorAll(".reveal");
@@ -354,7 +350,7 @@
         var it = qty[key];
         var row = document.createElement("div"); row.className = "ci";
         var nome = document.createElement("span"); nome.className = "nome";
-        nome.innerHTML = it.cat + " — " + it.nome;
+        nome.innerHTML = "<b>" + it.sabor + "</b> <small>" + it.qtd + "</small>";
         var q = document.createElement("div"); q.className = "q";
         var minus = document.createElement("button"); minus.textContent = "−";
         var out = document.createElement("output"); out.textContent = it.n;
@@ -383,7 +379,7 @@
       for (var k in qty) {
         if (!qty[k].n) continue;
         var it = qty[k];
-        lines.push("• " + it.n + "x " + it.cat + " (" + it.nome + ") — " + fmt(it.n * it.preco));
+        lines.push("• " + it.n + "x " + it.sabor + " (" + it.qtd + ") — " + fmt(it.n * it.preco));
       }
       var nome = val("c-nome"), tel = val("c-tel"), end = val("c-end"), obs = val("c-obs");
       var t = totalItens();
