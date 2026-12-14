@@ -86,6 +86,18 @@
     .opcao .qtd { font-weight: 700; color: var(--ink); font-size: 14.5px }
     .opcao .vlr { color: var(--accent2); font-weight: 800; font-size: 15px; margin-left: auto; margin-right: 6px }
 
+    /* pacote de salgadinhos sortidos */
+    .pacote { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 14px; box-shadow: 0 3px 12px rgba(120,60,10,.15) }
+    .pacote .pac-topo { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px }
+    .pacote .pac-qtd { font-weight: 800; font-size: 18px; color: var(--ink) }
+    .pacote .pac-vlr { font-weight: 800; font-size: 18px; color: var(--accent2) }
+    .pacote .pac-dica { color: var(--muted); font-size: 12.5px; font-weight: 600; margin-bottom: 10px }
+    .sabores-grid { display: flex; flex-wrap: wrap; gap: 7px }
+    .sabor-chip { cursor: pointer; user-select: none; background: #fff; border: 1.5px solid var(--line); color: var(--ink); font-weight: 700; font-size: 13px; padding: 7px 12px; border-radius: 999px; transition: all .15s ease }
+    .sabor-chip.sel { background: var(--accent); border-color: var(--accent); color: #fff }
+    .pacote .add-pac { margin-top: 12px; width: 100%; border: 0; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent2)); color: #fff; font: 700 15px inherit; padding: 11px; cursor: pointer }
+    .pacote .add-pac:disabled { opacity: .5; cursor: default }
+
     .item { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; margin-bottom: 11px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 3px 12px rgba(120,60,10,.15) }
     .item .nome-wrap { flex: 1; min-width: 0 }
     .item .nome { font-weight: 700; font-size: 16.5px; color: var(--ink) }
@@ -174,7 +186,7 @@
     </header>
 
     <div class="cat-wrap"><div class="cat">🥟 Salgadinhos</div></div>
-    <p class="cat-nota">Escolha o sabor e a quantidade 😋</p>
+    <p class="cat-nota">Escolha o pacote e marque os sabores que quiser 😋</p>
     <div id="salgadinhos"></div>
 
     <div class="cat-wrap"><div class="cat">🍩 Mini Churros</div></div>
@@ -253,6 +265,7 @@
     var WHATS = "5518996242800";
     var INSTA = "";
     var qty = {};
+    var seq = 0;
 
     function fmt(v) { return "R$ " + v.toFixed(2).replace(".", ","); }
 
@@ -324,12 +337,62 @@
       }
     })();
 
+    // ===== Salgadinhos: pacote (25/50/100) com sabores sortidos selecionáveis =====
+    (function () {
+      var box = document.getElementById("salgadinhos");
+      if (!box) return;
+      (data.pacotesSalgadinhos || []).forEach(function (pac) {
+        var qtdTxt = pac[0], preco = pac[1];
+        var card = document.createElement("div"); card.className = "pacote reveal";
+        var topo = document.createElement("div"); topo.className = "pac-topo";
+        var pq = document.createElement("div"); pq.className = "pac-qtd"; pq.textContent = "🥟 " + qtdTxt;
+        var pv = document.createElement("div"); pv.className = "pac-vlr"; pv.textContent = fmt(preco);
+        topo.append(pq, pv);
+        card.appendChild(topo);
+        var dica = document.createElement("div"); dica.className = "pac-dica"; dica.textContent = "Marque os sabores que quiser (sortido):";
+        card.appendChild(dica);
+        var grid = document.createElement("div"); grid.className = "sabores-grid";
+        var selecionados = {};
+        (data.saboresSalgadinhos || []).forEach(function (sabor) {
+          var chip = document.createElement("span"); chip.className = "sabor-chip"; chip.textContent = sabor;
+          chip.onclick = function () {
+            if (selecionados[sabor]) { delete selecionados[sabor]; chip.classList.remove("sel"); }
+            else { selecionados[sabor] = true; chip.classList.add("sel"); }
+            atualizaBtn();
+          };
+          grid.appendChild(chip);
+        });
+        card.appendChild(grid);
+        var btn = document.createElement("button"); btn.className = "add-pac"; btn.textContent = "Adicionar ao pedido"; btn.disabled = true;
+        function atualizaBtn() {
+          var n = Object.keys(selecionados).length;
+          btn.disabled = n === 0;
+          btn.textContent = n === 0 ? "Escolha pelo menos 1 sabor" : "Adicionar ao pedido (" + n + " sabor" + (n > 1 ? "es" : "") + ")";
+        }
+        btn.onclick = function () {
+          var sabores = Object.keys(selecionados);
+          if (!sabores.length) return;
+          var key = "pac#" + (seq++);
+          qty[key] = { cat: "Salgadinhos", sabor: "Pacote " + qtdTxt, qtd: sabores.join(", "), preco: preco, n: 1 };
+          // limpa seleção do card
+          Object.keys(selecionados).forEach(function (s) { delete selecionados[s]; });
+          grid.querySelectorAll(".sabor-chip").forEach(function (c) { c.classList.remove("sel"); });
+          atualizaBtn();
+          sync();
+          abrirCarrinho();
+        };
+        card.appendChild(btn);
+        box.appendChild(card);
+      });
+    })();
+
+    // ===== itens com quantidade por opção (Mini Churros) =====
     function cardOpcoes(box, titulo, precos, catLabel) {
       var card = document.createElement("div"); card.className = "card reveal";
       var tit = document.createElement("div"); tit.className = "titulo-item"; tit.textContent = titulo;
       card.appendChild(tit);
       var ops = document.createElement("div"); ops.className = "opcoes";
-      precos.forEach(function (p, i) {
+      precos.forEach(function (p) {
         var qtdTxt = p[0], preco = p[1];
         var key = catLabel + "|" + titulo + "|" + qtdTxt;
         var linha = document.createElement("div"); linha.className = "opcao";
@@ -350,11 +413,11 @@
       box.appendChild(card);
     }
 
-    // itens de preço único: [nome, descrição, preço]
+    // ===== itens de preço único =====
     function cardSimples(boxId, catLabel, list) {
       var box = document.getElementById(boxId);
       if (!box || !list) return;
-      list.forEach(function (it, i) {
+      list.forEach(function (it) {
         var n = it[0], sub = it[1] || "", preco = it[2];
         var key = catLabel + "|" + n;
         var card = document.createElement("div"); card.className = "item reveal";
@@ -377,20 +440,7 @@
       });
     }
 
-    (function () {
-      var box = document.getElementById("salgadinhos");
-      if (!box) return;
-      (data.salgadinhos || []).forEach(function (sabor) {
-        cardOpcoes(box, sabor, data.precosSalgadinhos, "Salgadinho");
-      });
-    })();
-
-    (function () {
-      var box = document.getElementById("churros");
-      if (!box) return;
-      cardOpcoes(box, "Mini Churros", data.churros, "Mini Churros");
-    })();
-
+    cardOpcoes(document.getElementById("churros"), "Mini Churros", data.churros, "Mini Churros");
     cardSimples("bigcoxinha", "Big Coxinha", data.bigCoxinha);
     cardSimples("copos", "Copo Individual", data.coposIndividuais);
 
