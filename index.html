@@ -86,6 +86,12 @@
     .opcao .qtd { font-weight: 700; color: var(--ink); font-size: 14.5px }
     .opcao .vlr { color: var(--accent2); font-weight: 800; font-size: 15px; margin-left: auto; margin-right: 6px }
 
+    .item { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; margin-bottom: 11px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 3px 12px rgba(120,60,10,.15) }
+    .item .nome-wrap { flex: 1; min-width: 0 }
+    .item .nome { font-weight: 700; font-size: 16.5px; color: var(--ink) }
+    .item .desc { color: var(--muted); font-size: 13px }
+    .item .desc b { color: var(--accent2); font-weight: 800 }
+
     .reveal { opacity: 0; transform: translateY(16px); transition: opacity .5s ease, transform .5s ease }
     .reveal.show { opacity: 1; transform: none }
 
@@ -174,6 +180,14 @@
     <div class="cat-wrap"><div class="cat">🍩 Mini Churros</div></div>
     <p class="cat-nota">Docinhos irresistíveis para fechar com chave de ouro ✨</p>
     <div id="churros"></div>
+
+    <div class="cat-wrap"><div class="cat">🍗 Big Coxinha</div></div>
+    <p class="cat-nota">A coxinha gigante da SanDeli 😍</p>
+    <div id="bigcoxinha"></div>
+
+    <div class="cat-wrap"><div class="cat">🥤 Copos Individuais</div></div>
+    <p class="cat-nota">Pra matar a vontade na medida certa ✨</p>
+    <div id="copos"></div>
 
     <div class="pix" id="pix-box">
       <p class="pix-tit">💳 Pagamento via Pix</p>
@@ -336,6 +350,33 @@
       box.appendChild(card);
     }
 
+    // itens de preço único: [nome, descrição, preço]
+    function cardSimples(boxId, catLabel, list) {
+      var box = document.getElementById(boxId);
+      if (!box || !list) return;
+      list.forEach(function (it, i) {
+        var n = it[0], sub = it[1] || "", preco = it[2];
+        var key = catLabel + "|" + n;
+        var card = document.createElement("div"); card.className = "item reveal";
+        var wrap = document.createElement("div"); wrap.className = "nome-wrap";
+        var nm = document.createElement("div"); nm.className = "nome"; nm.textContent = n;
+        wrap.appendChild(nm);
+        var dline = document.createElement("div"); dline.className = "desc";
+        dline.innerHTML = (sub ? sub + " • " : "") + "<b>" + fmt(preco) + "</b>";
+        wrap.appendChild(dline);
+        var q = document.createElement("div"); q.className = "q";
+        var minus = document.createElement("button"); minus.textContent = "−"; minus.hidden = true;
+        var out = document.createElement("output"); out.hidden = true;
+        var plus = document.createElement("button"); plus.textContent = "+"; plus.className = "add";
+        function upd() { var c = qty[key] ? qty[key].n : 0; minus.hidden = out.hidden = !c; out.textContent = c; sync(); }
+        plus.onclick = function () { if (!qty[key]) qty[key] = { cat: catLabel, sabor: n, qtd: sub, preco: preco, n: 0 }; qty[key].n++; upd(); };
+        minus.onclick = function () { if (qty[key]) { qty[key].n--; if (qty[key].n <= 0) delete qty[key]; } upd(); };
+        q.append(minus, out, plus);
+        card.append(wrap, q);
+        box.appendChild(card);
+      });
+    }
+
     (function () {
       var box = document.getElementById("salgadinhos");
       if (!box) return;
@@ -349,6 +390,9 @@
       if (!box) return;
       cardOpcoes(box, "Mini Churros", data.churros, "Mini Churros");
     })();
+
+    cardSimples("bigcoxinha", "Big Coxinha", data.bigCoxinha);
+    cardSimples("copos", "Copo Individual", data.coposIndividuais);
 
     (function () {
       var els = document.querySelectorAll(".reveal");
@@ -392,7 +436,7 @@
         var it = qty[key];
         var row = document.createElement("div"); row.className = "ci";
         var nome = document.createElement("span"); nome.className = "nome";
-        nome.innerHTML = "<b>" + it.sabor + "</b> <small>" + it.qtd + "</small>";
+        nome.innerHTML = "<b>" + it.sabor + "</b>" + (it.qtd ? " <small>" + it.qtd + "</small>" : "");
         var q = document.createElement("div"); q.className = "q";
         var minus = document.createElement("button"); minus.textContent = "−";
         var out = document.createElement("output"); out.textContent = it.n;
@@ -428,7 +472,7 @@
       for (var k in qty) {
         if (!qty[k].n) continue;
         var it = qty[k];
-        lines.push("• " + it.n + "x " + it.sabor + " (" + it.qtd + ") — " + fmt(it.n * it.preco));
+        lines.push("• " + it.n + "x " + it.sabor + (it.qtd ? " (" + it.qtd + ")" : "") + " — " + fmt(it.n * it.preco));
       }
       var nome = val("c-nome"), tel = val("c-tel"), end = val("c-end"), obs = val("c-obs");
       var t = totalItens();
